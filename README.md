@@ -1,124 +1,154 @@
 # company-telecom-analysis
 
-```python
-import os
-import json
+<div align="center">
 
-print("Files in cwd:", os.listdir('.'))
+# 📡 Telecom Churn Prediction & Retention ROI
 
-# Check if any README.md exists
-for f in os.listdir('.'):
-    if 'readme' in f.lower():
-        print("Found readme-like file:", f)
+*End-to-end EDA, leakage-safe ML benchmarking, and financial retention simulation on 100,000 wireless subscribers.*
 
-# Extract exact details from Tomiwa23.ipynb to make sure our README.md is 100% accurate and matches the notebook
-with open('Tomiwa23.ipynb', 'r', encoding='utf-8') as f:
-    nb = json.load(f)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/70miwa/<YOUR_REPO>/blob/main/Tomiwa23.ipynb)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![XGBoost](https://img.shields.io/badge/Model-XGBoost-189AB4?style=flat-square)
+![scikit-learn](https://img.shields.io/badge/Pipeline-scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
+![Pandas](https://img.shields.io/badge/Data-Pandas-150458?style=flat-square&logo=pandas&logoColor=white)
 
-print(f"\nTomiwa23.ipynb has {len(nb['cells'])} cells.")
-for i, c in enumerate(nb['cells']):
-    if c['cell_type'] == 'markdown':
-        print(f"MD {i}: {''.join(c['source']).splitlines()[0] if c['source'] else ''}")
-    else:
-        outs = c.get('outputs', [])
-        for o in outs:
-            if 'text' in o:
-                txt = ''.join(o['text'])
-                if any(k in txt for k in ['Shape', 'shape', 'Churn', 'ARPU', 'XGBoost', 'Win-Back', 'Train set', 'Merged']):
-                    print(f"CODE OUT {i}:\n{txt.strip()}\n---")
+<br/>
 
+[Overview](#-overview) · [Key Findings](#-key-findings) · [Models](#-model-benchmarks) · [ROI Model](#-retention-playbook--roi) · [Quick Start](#-quick-start)
 
-```
+</div>
+
+---
+
+## 📌 Overview
+
+Across **100,000 wireless subscribers** (`Client.csv` + `Record.csv`), Company A loses nearly half its customer base (**49.56%** churn within 31–60 days post-observation), putting **$2.91M/month ($34.92M annualized)** in revenue at risk.
+
+This repository packages **`Tomiwa23.ipynb`**, a reproducible workflow that moves from raw data audit and behavioral feature engineering to a calibrated **XGBoost** risk model and a **3-tier retention ROI simulation**.
+
+| Subscribers | Baseline Churn | Mean Monthly ARPU | Annualized Revenue at Risk |
+| :---: | :---: | :---: | :---: |
+| **`100,000`** | **`49.56%`** *(49,562)* | **`$58.72`** *($48.20 median)* | **`$34.92M`** |
+
+---
+
+## 🔍 Key Findings
+
+* **Handset Aging Cliff (`eqpdays`):** Churn hits its lowest point at **37.38%** during days 189–300, then jumps **+22.15 pp to 59.53%** once devices cross 300 days (301–395 days).
+* **Post-Year-One Contract Cliff (`months`):** Attrition rises from **43.33%** (months 6–11) to **57.15%** (months 11–14) right after initial 12-month tenure milestones.
+* **3-Month Usage Contraction (`change_mou`):** Subscribers whose usage drops by more than **119.5 MOU** churn at **54.04%**, compared to **45.61%** for stable/growing users.
+* **Refurbished Handset Friction (`refurb_new`):** Refurbished device holders churn at **53.44%** vs. **48.91%** for new handsets (**+4.53 pp** spread).
+
+<details>
+<summary><b>🧬 Inspect Dataset Audit & Engineered Features</b></summary>
+
+<br/>
+
+**Table Join & Missingness Audit**
+* `Client.csv` (`100,000 × 50`) + `Record.csv` (`100,000 × 51`) → merged 1:1 on `Customer_ID` → **`100,000 × 100`**
+* Zero columns exceeded the 50% missingness threshold; top sparse fields include `numbcars` (`49.37%`), `dwllsize` (`38.31%`), `HHstatin` (`37.92%`), and `ownrent` (`33.71%`). Core usage/billing fields have `< 1%` missingness.
+* Stratified split: **`80,000` train / `20,000` test** across **`103` features** (`82` numeric, `21` categorical), with median/mode imputation, scaling, and one-hot encoding fitted strictly inside each CV fold via `ColumnTransformer`.
+
+**5 Domain-Engineered Features**
+
+| Feature | Formula | Behavioral Signal |
+| :--- | :--- | :--- |
+| `overage_rev_ratio` | `ovrrev_Mean / clip(rev_Mean, 1.0)` | Overage bill-shock intensity |
+| `mou_drop_pct` | `change_mou / clip(mou_Mean, 1.0)` | Relative 3-month usage contraction |
+| `eqp_tenure_ratio` | `eqpdays / clip(months × 30, 30.0)` | Original-device vs. recent-upgrader signal |
+| `upgrade_overdue_flag` | `int(eqpdays > 540)` | Past 18-month hardware refresh threshold |
+| `care_calls_per_month` | `custcare_Mean / clip(months, 1.0)` | Normalized customer support friction |
+
+</details>
+
+---
+
+## 🏆 Model Benchmarks
+
+All four models were evaluated using **5-fold stratified cross-validation** and scored on the untouched 20,000-row test set. `XGBoost` uses a calibrated probability cutoff of `0.45` (baselines at `0.50`) to maximize churn recall without blowing up false-positive outreach.
+
+| Model | CV ROC-AUC | Test ROC-AUC | Recall | Precision | F1-Score | Top-Decile Lift |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **🥇 XGBoost** | **`0.698`** | **`0.694`** | **`0.755`** | `0.599` | **`0.668`** | **`1.610x`** |
+| **Random Forest** | `0.676` | `0.674` | `0.647` | **`0.608`** | `0.627` | `1.547x` |
+| **Decision Tree** | `0.651` | `0.651` | `0.572` | `0.605` | `0.588` | `1.472x` |
+| **Logistic Regression** | `0.636` | `0.638` | `0.600` | `0.599` | `0.600` | `1.362x` |
+
+---
+
+## 💰 Retention Playbook & ROI
+
+Model risk scores are scaled from the 20,000 test cohort to the full **100,000 subscriber base** (`5x` multiplier) using a **12-month retention window** and **65% gross margin**, putting **`$11,470,400`** in annual gross margin inside the targeted top 40% cohort:
+
+| Tier | Risk Percentile | Subscribers | Intervention | Unit Cost | Tier Budget |
+| :--- | :---: | :---: | :--- | :---: | :---: |
+| **Tier 1** | Top 10% (`p ≥ q90`) | `10,000` | Handset upgrade / loyalty credit | `$75` | `$750,000` |
+| **Tier 2** | Next 15% (`q75–q90`) | `15,000` | Plan right-sizing & overage waiver | `$35` | `$525,000` |
+| **Tier 3** | Next 15% (`q60–q75`) | `15,000` | Automated digital check-in & perk | `$8` | `$120,000` |
+| **Total** | **Top 40% Risk** | **`40,000`** | **Blended avg: `$34.88` / user** | — | **`$1,395,000`** |
+
+> **Break-even win-back rate:** **`12.16%`** &nbsp;|&nbsp; **At 20% win-back:** **`+$899,080` net annual profit (`+64.5%` Net ROI)**
+
+<details>
+<summary><b>📊 View Full Win-Back Sensitivity Table (5% – 35%)</b></summary>
+
+<br/>
+
+| Win-Back Rate | Program Cost | Retained 12M Gross Margin | Net Annual Profit Lift | Net ROI |
+| :---: | :---: | :---: | :---: | :---: |
+| `5.0%` | `$1,395,000` | `$573,520` | `-$821,480` | `-58.9%` |
+| `10.0%` | `$1,395,000` | `$1,147,040` | `-$247,960` | `-17.8%` |
+| **`12.16%` *(Break-Even)*** | **`$1,395,000`** | **`$1,395,000`** | **`$0`** | **`0.0%`** |
+| `15.0%` | `$1,395,000` | `$1,720,560` | `+$325,560` | `+23.3%` |
+| **`20.0%` *(Base Case)*** | **`$1,395,000`** | **`$2,294,080`** | **`+$899,080`** | **`+64.5%`** |
+| `25.0%` | `$1,395,000` | `$2,867,599` | `+$1,472,599` | `+105.6%` |
+| `30.0%` | `$1,395,000` | `$3,441,119` | `+$2,046,119` | `+146.7%` |
+| `35.0%` | `$1,395,000` | `$4,014,639` | `+$2,619,639` | `+187.8%` |
+
+</details>
+
+---
+
+## 📂 Repository Structure
 
 ```text
-Files in cwd: ['input_file_2.png', 'input_file_1.png', 'Tomiwa23.ipynb', 'company_a_telecom_analysis (1).ipynb', 'input_file_0.png', 'company_a_telecom_analysis.ipynb', 'Sample2.pptx', 'Sample1.pptx', 'Client.csv', 'Record.csv', 'tutorial.ipynb', 'README.docx', 'ENG_Company _A_ Dataset Overview.docx', 'Final Assignment — Practical Guide & Examples.pdf', 'final_assignment_tutorial.pdf', '05. Final Assignment (due Nov 28)-20261127T025605Z-1-001.zip']
-Found readme-like file: README.docx
+.
+├── Tomiwa23.ipynb   # End-to-end EDA, CV benchmarking & ROI simulation
+└── README.md        # Project overview & reproduction guide
+```
 
-Tomiwa23.ipynb has 15 cells.
-MD 0: # Company A — Telecom Customer Churn Prediction & Retention ROI Analysis
-MD 3: ## 1. Data Ingestion & Integrity Audit
-CODE OUT 4:
-Client shape: (100000, 50)
-Record shape: (100000, 51)
-Merging on key: Customer_ID
-Merged dataset shape: (100000, 100)
----
-CODE OUT 5:
-Overall Churn Rate: 49.56% (49,562 / 100,000)
-
-Columns with missing values (%):
-numbcars            49.37
-dwllsize            38.31
-HHstatin            37.92
-ownrent             33.71
-dwlltype            31.91
-lor                 30.19
-income              25.44
-adults              23.02
-infobase            22.08
-hnd_webcap          10.19
-prizm_social_one     7.39
-avg6rev              2.84
-avg6qty              2.84
-avg6mou              2.84
-ethnic               1.73
-forgntvl             1.73
-marital              1.73
-kid0_2               1.73
-rv                   1.73
-truck                1.73
-kid3_5               1.73
-kid16_17             1.73
-kid11_15             1.73
-kid6_10              1.73
-creditcd             1.73
-change_rev           0.89
-change_mou           0.89
-hnd_price            0.85
-rev_Mean             0.36
-mou_Mean             0.36
-da_Mean              0.36
-ovrrev_Mean          0.36
-totmrc_Mean          0.36
-ovrmou_Mean          0.36
-vceovr_Mean          0.36
-roam_Mean            0.36
-datovr_Mean          0.36
-area                 0.04
-models               0.00
-dualband             0.00
-phones               0.00
-refurb_new           0.00
-eqpdays              0.00
-dtype: float64
----
-MD 6: ## 2. Exploratory Data Analysis (EDA)
-CODE OUT 7:
-Mean Monthly ARPU (rev_Mean): $58.72 | Median: $48.20
----
-MD 8: ## 3. Domain Feature Engineering & Leakage-Safe Split
-CODE OUT 9:
-Train set: (80000, 103) | Test set: (20000, 103)
-Numeric features: 82 | Categorical features: 21
----
-MD 10: ## 4. Model Benchmarking (5-Fold Stratified CV & Test Evaluation)
-CODE OUT 11:
-Model  CV ROC-AUC  Test ROC-AUC  Test Recall  Test Precision  Test F1  Top-Decile Lift
-            XGBoost       0.698         0.694        0.755           0.599    0.668            1.610
-      Random Forest       0.676         0.674        0.647           0.608    0.627            1.547
-      Decision Tree       0.651         0.651        0.572           0.605    0.588            1.472
-Logistic Regression       0.636         0.638        0.600           0.599    0.600            1.362
----
-MD 13: ## 5. Retention Playbook & Financial Sensitivity Simulation
-CODE OUT 14:
-Win-Back Rate Program Cost ($) Retained Gross Margin ($) Net Annual Profit Lift ($) Net ROI (%)
-         5.0%       $1,395,000                  $573,520                  $-821,480      -58.9%
-         6.4%       $1,395,000                  $734,105                  $-660,895      -47.4%
-        10.0%       $1,395,000                $1,147,040                  $-247,960      -17.8%
-        15.0%       $1,395,000                $1,720,560                   $325,560       23.3%
-        20.0%       $1,395,000                $2,294,080                   $899,080       64.5%
-        25.0%       $1,395,000                $2,867,599                 $1,472,599      105.6%
-        30.0%       $1,395,000                $3,441,119                 $2,046,119      146.7%
-        35.0%       $1,395,000                $4,014,639                 $2,619,639      187.8%
 ---
 
+## ⚡ Quick Start
+
+<details open>
+<summary><b>Option A — Run in Google Colab (Recommended)</b></summary>
+
+1. Click the **Open in Colab** badge at the top of this page.
+2. Place `Client.csv` and `Record.csv` in your Google Drive.
+3. Update `base_path` in **Cell 4** to match your Drive directory, then click **Runtime → Run all**.
+
+</details>
+
+<details>
+<summary><b>Option B — Run Locally</b></summary>
+
+```bash
+git clone [https://github.com/70miwa/](https://github.com/70miwa/)<YOUR_REPO>.git
+cd <YOUR_REPO>
+pip install numpy pandas matplotlib seaborn scikit-learn xgboost jupyter
+```
+
+Comment out the Google Drive mount cell, point `base_path` to your local folder containing `Client.csv` and `Record.csv`, then launch:
+
+```bash
+jupyter notebook Tomiwa23.ipynb
+```
+
+</details>
+
+---
+
+<div align="center">
+  <sub>Built with Python, scikit-learn & XGBoost · Interactive, reproducible ML workflow</sub>
+</div>
