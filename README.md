@@ -30,6 +30,13 @@ This repository packages **`company_a_telecom_analysis.ipynb`**, a reproducible 
 | :---: | :---: | :---: | :---: |
 | **`100,000`** | **`49.56%`** *(49,562)* | **`$58.72`** *($48.20 median)* | **`$34.92M`** |
 
+## Data Integration & Schema Overview
+
+Both raw data tables were audited for primary key uniqueness prior to merging on `Customer_ID`. The inner join preserved 100% of records with zero duplicate or orphaned subscriber keys.
+
+**Dataset Download (Read-Only):**
+- **[Google Drive — `telecom` Dataset Folder](https://drive.google.com/drive/folders/1IcpxYVVUn4Sto7_zcqvf4bOG0YyHH7Gh?usp=sharing)** — Contains `Client.csv` (~17.9 MB) and `Record.csv` (~30.2 MB).
+
 ---
 
 ## 🔍 Key Findings
@@ -144,6 +151,19 @@ Comment out the Google Drive mount cell, point `base_path` to your local folder 
 ```bash
 company_a_telecom_analysis.ipynb
 ```
+
+---
+
+## Dataset Access & How to Run
+
+Raw CSV datasets are hosted externally on Google Drive (read-only **Viewer** access):
+
+- **[Download `Client.csv` and `Record.csv` from Google Drive](https://drive.google.com/drive/folders/1IcpxYVVUn4Sto7_zcqvf4bOG0YyHH7Gh?usp=sharing)**
+
+1. Download both `Client.csv` (`100,000 × 50`, ~17.9 MB) and `Record.csv` (`100,000 × 51`, ~30.2 MB) from the folder above.
+2. Place both files in the directory expected by your notebook (for Google Colab, upload them to a folder in **My Drive** or click **Add shortcut to Drive** and point the notebook's file path to that folder).
+3. Run the notebook cells from top to bottom.---
+
 
 </details>
 
