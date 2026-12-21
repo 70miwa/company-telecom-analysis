@@ -6,7 +6,7 @@
 
 *End-to-end EDA, leakage-safe ML benchmarking, and financial retention simulation on 100,000 wireless subscribers.*
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/70miwa/<YOUR_REPO>/blob/main/Tomiwa23.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/70miwa/<YOUR_REPO>/blob/main/company_a_telecom_analysis.ipynb)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![XGBoost](https://img.shields.io/badge/Model-XGBoost-189AB4?style=flat-square)
 ![scikit-learn](https://img.shields.io/badge/Pipeline-scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
@@ -24,7 +24,7 @@
 
 Across **100,000 wireless subscribers** (`Client.csv` + `Record.csv`), Company A loses nearly half its customer base (**49.56%** churn within 31–60 days post-observation), putting **$2.91M/month ($34.92M annualized)** in revenue at risk.
 
-This repository packages **`Tomiwa23.ipynb`**, a reproducible workflow that moves from raw data audit and behavioral feature engineering to a calibrated **XGBoost** risk model and a **3-tier retention ROI simulation**.
+This repository packages **`company_a_telecom_analysis.ipynb`**, a reproducible workflow that moves from raw data audit and behavioral feature engineering to a calibrated **XGBoost** risk model and a **3-tier retention ROI simulation**.
 
 | Subscribers | Baseline Churn | Mean Monthly ARPU | Annualized Revenue at Risk |
 | :---: | :---: | :---: | :---: |
@@ -113,7 +113,7 @@ Model risk scores are scaled from the 20,000 test cohort to the full **100,000 s
 
 ```text
 .
-├── Tomiwa23.ipynb   # End-to-end EDA, CV benchmarking & ROI simulation
+├── company_a_telecom_analysis.ipynb  # End-to-end EDA, CV benchmarking & ROI simulation
 └── README.md        # Project overview & reproduction guide
 ```
 
@@ -142,7 +142,7 @@ pip install numpy pandas matplotlib seaborn scikit-learn xgboost jupyter
 Comment out the Google Drive mount cell, point `base_path` to your local folder containing `Client.csv` and `Record.csv`, then launch:
 
 ```bash
-jupyter notebook Tomiwa23.ipynb
+company_a_telecom_analysis.ipynb
 ```
 
 </details>
