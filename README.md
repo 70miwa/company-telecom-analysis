@@ -1,4 +1,4 @@
-# company-telecom-analysis
+# Company-telecom-analysis
 
 <div align="center">
 
